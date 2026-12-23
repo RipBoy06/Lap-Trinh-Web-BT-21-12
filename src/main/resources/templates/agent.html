@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhân Viên Hỗ Trợ - Dashboard Chat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/chat.css}">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-success shadow-sm">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold" th:href="@{/}">← Dashboard Nhân Viên Hỗ Trợ</a>
+        <div class="d-flex align-items-center gap-2">
+            <span id="connStatus" class="badge bg-warning text-dark">Đang kết nối...</span>
+            <a th:href="@{/customer}" class="btn btn-outline-light btn-sm" target="_blank">Mở trang Khách hàng</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-4 py-3">
+    <div class="row g-3 agent-layout">
+        <!-- Room List Sidebar -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
+                    <span>Danh sách phiên chat</span>
+                    <span id="roomCount" class="badge bg-secondary">0</span>
+                </div>
+                <div id="roomList" class="list-group list-group-flush room-list"></div>
+            </div>
+        </div>
+
+        <!-- Active Chat Panel -->
+        <div class="col-md-8 col-lg-9">
+            <div class="card border-0 shadow-sm h-100 chat-card">
+                <div id="emptyState" class="card-body d-flex flex-column align-items-center justify-content-center text-muted">
+                    <div class="fs-1 mb-2">💬</div>
+                    <p class="mb-0">Chọn một phiên chat bên trái để bắt đầu hỗ trợ khách hàng.</p>
+                </div>
+
+                <div id="activeChat" class="d-none d-flex flex-column h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0 fw-bold" id="activeTitle">Khách hàng</h6>
+                            <small class="text-muted" id="activeSub"></small>
+                        </div>
+                        <button id="closeRoomBtn" class="btn btn-outline-danger btn-sm">Đóng phiên chat</button>
+                    </div>
+
+                    <div id="messages" class="card-body chat-messages"></div>
+
+                    <div id="typingIndicator" class="px-3 pb-1 small text-muted fst-italic d-none">
+                        Khách hàng đang nhập...
+                    </div>
+
+                    <div class="card-footer bg-white py-3">
+                        <form id="messageForm" class="d-flex gap-2">
+                            <input type="text" id="messageInput" class="form-control" placeholder="Nhập phản hồi cho khách hàng..." autocomplete="off">
+                            <button type="submit" id="sendBtn" class="btn btn-success px-4">Gửi</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+    let stompClient = null;
+    let roomSub = null;
+    let typingSub = null;
+    let roomsMap = new Map();
+    let activeRoomId = null;
+    let typingTimeout = null;
+
+    const connStatus = document.getElementById('connStatus');
+    const roomListEl = document.getElementById('roomList');
+    const roomCountEl = document.getElementById('roomCount');
+    const emptyState = document.getElementById('emptyState');
+    const activeChat = document.getElementById('activeChat');
+    const messagesEl = document.getElementById('messages');
+    const typingEl = document.getElementById('typingIndicator');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const closeRoomBtn = document.getElementById('closeRoomBtn');
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+
+    function formatTime(ts) {
+        if (!ts) return '';
+        return new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderRooms() {
+        const sorted = Array.from(roomsMap.values())
+            .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        roomCountEl.textContent = sorted.length;
+        roomListEl.innerHTML = '';
+
+        sorted.forEach(room => {
+            const btn = document.createElement('button');
+            btn.className = `list-group-item list-group-item-action py-3 ${room.id === activeRoomId ? 'active' : ''}`;
+            const statusBadge = room.status === 'OPEN'
+                ? '<span class="badge bg-success-subtle text-success">OPEN</span>'
+                : '<span class="badge bg-secondary-subtle text-secondary">CLOSED</span>';
+            const unread = room.unreadCount > 0 && room.id !== activeRoomId
+                ? `<span class="badge bg-danger rounded-pill">${room.unreadCount}</span>`
+                : '';
+
+            btn.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong class="text-truncate">${escapeHtml(room.customerName)}</strong>
+                    <div class="d-flex gap-1">${unread} ${statusBadge}</div>
+                </div>
+                <div class="small text-truncate opacity-75">${escapeHtml(room.lastMessage || '')}</div>
+                <div class="d-flex justify-content-between mt-1 small opacity-50">
+                    <span>${escapeHtml(room.id)}</span>
+                    <span>${formatTime(room.updatedAt)}</span>
+                </div>
+            `;
+            btn.onclick = () => selectRoom(room.id);
+            roomListEl.appendChild(btn);
+        });
+    }
+
+    function appendMessage(msg) {
+        const wrapper = document.createElement('div');
+        if (msg.senderRole === 'SYSTEM') {
+            wrapper.className = 'text-center my-2';
+            wrapper.innerHTML = `<span class="badge bg-light text-secondary border px-3 py-2 fw-normal">${escapeHtml(msg.content)}</span>`;
+        } else {
+            const isMine = msg.senderRole === 'AGENT';
+            wrapper.className = `d-flex flex-column mb-3 ${isMine ? 'align-items-end' : 'align-items-start'}`;
+            wrapper.innerHTML = `
+                <small class="text-muted mb-1">${escapeHtml(msg.sender)} · ${formatTime(msg.timestamp)}</small>
+                <div class="chat-bubble ${isMine ? 'bubble-agent' : 'bubble-other'}">${escapeHtml(msg.content)}</div>
+            `;
+        }
+        messagesEl.appendChild(wrapper);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function updateInputState(room) {
+        const isClosed = room.status === 'CLOSED';
+        messageInput.disabled = isClosed;
+        sendBtn.disabled = isClosed;
+        closeRoomBtn.disabled = isClosed;
+        messageInput.placeholder = isClosed ? 'Phiên hỗ trợ đã đóng.' : 'Nhập phản hồi cho khách hàng...';
+    }
+
+    async function selectRoom(roomId) {
+        activeRoomId = roomId;
+        const room = roomsMap.get(roomId);
+        if (!room) return;
+
+        emptyState.classList.add('d-none');
+        activeChat.classList.remove('d-none');
+        document.getElementById('activeTitle').textContent = room.customerName;
+        document.getElementById('activeSub').textContent = `${room.id} · ${room.topic} · ${room.status}`;
+        typingEl.classList.add('d-none');
+        updateInputState(room);
+
+        // Mark as read
+        await fetch(`/api/rooms/${roomId}/read`, { method: 'POST' });
+        room.unreadCount = 0;
+        renderRooms();
+
+        // Load history
+        messagesEl.innerHTML = '';
+        const res = await fetch(`/api/rooms/${roomId}/messages`);
+        const history = await res.json();
+        history.forEach(appendMessage);
+
+        // Resubscribe STOMP to selected room
+        if (roomSub) roomSub.unsubscribe();
+        if (typingSub) typingSub.unsubscribe();
+
+        roomSub = stompClient.subscribe('/topic/room/' + roomId, function (frame) {
+            const msg = JSON.parse(frame.body);
+            appendMessage(msg);
+            if (msg.type === 'CLOSE') {
+                room.status = 'CLOSED';
+                document.getElementById('activeSub').textContent = `${room.id} · ${room.topic} · CLOSED`;
+                updateInputState(room);
+            }
+        });
+        typingSub = stompClient.subscribe('/topic/room/' + roomId + '/typing', function (frame) {
+            const event = JSON.parse(frame.body);
+            if (event.senderRole === 'CUSTOMER') {
+                typingEl.classList.toggle('d-none', !event.typing);
+            }
+        });
+    }
+
+    async function init() {
+        const res = await fetch('/api/rooms');
+        const rooms = await res.json();
+        rooms.forEach(r => roomsMap.set(r.id, r));
+        renderRooms();
+
+        const socket = new SockJS('/ws');
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null;
+        stompClient.connect({}, function () {
+            connStatus.textContent = 'Đã kết nối WebSocket';
+            connStatus.className = 'badge bg-light text-success';
+
+            stompClient.subscribe('/topic/rooms', function (frame) {
+                const updated = JSON.parse(frame.body);
+                roomsMap.set(updated.id, updated);
+                renderRooms();
+                if (updated.id === activeRoomId) {
+                    document.getElementById('activeSub').textContent = `${updated.id} · ${updated.topic} · ${updated.status}`;
+                    updateInputState(updated);
+                }
+            });
+        }, function () {
+            connStatus.textContent = 'Mất kết nối';
+            connStatus.className = 'badge bg-danger';
+        });
+    }
+
+    document.getElementById('messageForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const content = messageInput.value.trim();
+        if (!content || !stompClient || !activeRoomId) return;
+        stompClient.send('/app/chat/' + activeRoomId, {}, JSON.stringify({
+            sender: 'Nhân viên hỗ trợ',
+            senderRole: 'AGENT',
+            content: content,
+            type: 'CHAT'
+        }));
+        stompClient.send('/app/typing/' + activeRoomId, {}, JSON.stringify({
+            sender: 'Nhân viên hỗ trợ',
+            senderRole: 'AGENT',
+            typing: false
+        }));
+        messageInput.value = '';
+    });
+
+    messageInput.addEventListener('input', function () {
+        if (!stompClient || !activeRoomId) return;
+        stompClient.send('/app/typing/' + activeRoomId, {}, JSON.stringify({
+            sender: 'Nhân viên hỗ trợ',
+            senderRole: 'AGENT',
+            typing: true
+        }));
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+            stompClient.send('/app/typing/' + activeRoomId, {}, JSON.stringify({
+                sender: 'Nhân viên hỗ trợ',
+                senderRole: 'AGENT',
+                typing: false
+            }));
+        }, 1200);
+    });
+
+    closeRoomBtn.addEventListener('click', async function () {
+        if (!activeRoomId) return;
+        if (!confirm('Bạn có chắc muốn đóng phiên chat này?')) return;
+        await fetch(`/api/rooms/${activeRoomId}/close`, { method: 'POST' });
+    });
+
+    init();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Hỗ Trợ Khách Hàng - Spring Boot WebSocket</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/chat.css}">
+</head>
+<body class="bg-light d-flex align-items-center min-vh-100">
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <span class="badge bg-primary mb-2 px-3 py-2">Spring Boot 3 + WebSocket (STOMP / SockJS)</span>
+        <h1 class="fw-bold">Hệ Thống Chat Hỗ Trợ Khách Hàng</h1>
+        <p class="text-muted">Chọn vai trò để trải nghiệm nhắn tin thời gian thực (mở 2 tab để test song song).</p>
+    </div>
+
+    <div class="row justify-content-center g-4">
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm h-100 role-card">
+                <div class="card-body p-4 text-center">
+                    <div class="role-icon bg-primary-subtle text-primary mx-auto mb-3">👤</div>
+                    <h4 class="fw-bold">Khách Hàng</h4>
+                    <p class="text-muted small">Mở phiên hỗ trợ riêng và nhắn tin trực tiếp với nhân viên tư vấn.</p>
+                    <a th:href="@{/customer}" class="btn btn-primary w-100">Vào trang Khách hàng</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm h-100 role-card">
+                <div class="card-body p-4 text-center">
+                    <div class="role-icon bg-success-subtle text-success mx-auto mb-3">🎧</div>
+                    <h4 class="fw-bold">Nhân Viên Hỗ Trợ</h4>
+                    <p class="text-muted small">Quản lý danh sách phiên chat thời gian thực, trả lời và đóng phiên hỗ trợ.</p>
+                    <a th:href="@{/agent}" class="btn btn-success w-100">Vào trang Nhân viên</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
