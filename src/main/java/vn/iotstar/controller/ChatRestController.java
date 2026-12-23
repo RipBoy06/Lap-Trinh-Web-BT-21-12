@@ -24,8 +24,7 @@ public class ChatRestController {
 
     @PostMapping
     public ResponseEntity<ChatRoom> createRoom(@RequestBody CreateRoomRequest request) {
-        ChatRoom room = chatService.createRoom(request.getCustomerName(), request.getTopic());
-        return ResponseEntity.ok(room);
+        return ResponseEntity.ok(chatService.createRoom(request.getCustomerName(), request.getTopic()));
     }
 
     @GetMapping("/{roomId}/messages")
@@ -36,6 +35,21 @@ public class ChatRestController {
     @PostMapping("/{roomId}/read")
     public ResponseEntity<ChatRoom> markAsRead(@PathVariable String roomId) {
         return ResponseEntity.ok(chatService.markAsRead(roomId));
+    }
+
+    @PostMapping("/{roomId}/request-agent")
+    public ResponseEntity<ChatRoom> requestAgent(@PathVariable String roomId) {
+        return ResponseEntity.ok(chatService.requestHumanAgent(roomId));
+    }
+
+    @PostMapping("/{roomId}/takeover")
+    public ResponseEntity<ChatRoom> takeover(@PathVariable String roomId) {
+        return ResponseEntity.ok(chatService.agentTakeover(roomId));
+    }
+
+    @PostMapping("/{roomId}/return-bot")
+    public ResponseEntity<ChatRoom> returnToBot(@PathVariable String roomId) {
+        return ResponseEntity.ok(chatService.returnToBot(roomId));
     }
 
     @PostMapping("/{roomId}/close")

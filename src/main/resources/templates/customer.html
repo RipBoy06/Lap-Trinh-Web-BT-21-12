@@ -3,72 +3,106 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Khách Hàng - Chat Hỗ Trợ</title>
+    <title>Khách Hàng — SupportDesk</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/chat.css}">
 </head>
-<body class="bg-light">
-<nav class="navbar navbar-dark bg-primary shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">← Chat Hỗ Trợ Khách Hàng</a>
-        <div class="d-flex align-items-center gap-2">
-            <span id="connStatus" class="badge bg-warning text-dark">Chưa kết nối</span>
-            <a th:href="@{/agent}" class="btn btn-outline-light btn-sm" target="_blank">Mở trang Nhân viên</a>
+<body>
+<nav class="app-navbar">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a class="text-decoration-none d-flex align-items-center gap-2 text-white" th:href="@{/}">
+            <span class="brand-mark">S</span>
+            <span class="fw-bold">SupportDesk</span>
+            <span class="text-white-50 small d-none sm-inline">/ Khách hàng</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-white-50 small d-flex align-items-center">
+                <span id="connDot" class="status-dot dot-warn"></span>
+                <span id="connText">Chưa kết nối</span>
+            </span>
+            <a th:href="@{/agent}" class="btn btn-outline-light btn-sm rounded-pill px-3" target="_blank">Mở Agent Dashboard</a>
         </div>
     </div>
 </nav>
 
-<div class="container py-4">
-    <!-- Start Chat Form -->
-    <div id="startPanel" class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h4 class="fw-bold mb-1">Bắt đầu phiên hỗ trợ</h4>
-                    <p class="text-muted small mb-4">Nhập thông tin của bạn để kết nối với nhân viên trực tuyến.</p>
-                    <form id="startForm">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Họ và tên</label>
-                            <input type="text" id="customerName" class="form-control" placeholder="Ví dụ: Nguyễn Văn An" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Chủ đề cần hỗ trợ</label>
-                            <select id="topic" class="form-select">
-                                <option value="Hỗ trợ đơn hàng">Hỗ trợ đơn hàng</option>
-                                <option value="Tư vấn sản phẩm">Tư vấn sản phẩm</option>
-                                <option value="Đổi trả / Bảo hành">Đổi trả / Bảo hành</option>
-                                <option value="Vấn đề tài khoản">Vấn đề tài khoản</option>
-                            </select>
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100">Bắt đầu chat</button>
-                    </form>
+<div class="container py-3">
+    <!-- Start Panel -->
+    <div id="startPanel" class="row justify-content-center py-4">
+        <div class="col-md-6 col-lg-5">
+            <div class="bg-white border rounded-4 shadow-sm p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="avatar avatar-bot mx-auto mb-3" style="width: 56px; height: 56px; font-size: 1.5rem;">🤖</div>
+                    <h4 class="fw-bold mb-1">Chào mừng bạn!</h4>
+                    <p class="text-muted small mb-0">Trợ lý AI sẽ giải đáp ngay lập tức. Bạn luôn có thể yêu cầu gặp nhân viên thật bất cứ lúc nào.</p>
                 </div>
+                <form id="startForm">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Họ và tên của bạn</label>
+                        <input type="text" id="customerName" class="form-control message-input" placeholder="Ví dụ: Nguyễn Hoài Hảo" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary">Chủ đề cần hỗ trợ</label>
+                        <select id="topic" class="form-select message-input">
+                            <option value="Hỗ trợ đơn hàng">📦 Hỗ trợ đơn hàng</option>
+                            <option value="Phí & thời gian giao hàng">🚚 Phí &amp; thời gian giao hàng</option>
+                            <option value="Đổi trả / Bảo hành">🔄 Đổi trả / Bảo hành</option>
+                            <option value="Thanh toán & Khuyến mãi">💳 Thanh toán &amp; Khuyến mãi</option>
+                            <option value="Vấn đề tài khoản">🔐 Vấn đề tài khoản</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-brand w-100">Bắt đầu trò chuyện</button>
+                </form>
             </div>
         </div>
     </div>
 
-    <!-- Chat Window -->
+    <!-- Chat Panel -->
     <div id="chatPanel" class="row justify-content-center d-none">
-        <div class="col-md-8 col-lg-7">
-            <div class="card border-0 shadow-sm chat-card">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-                    <div>
-                        <h6 class="mb-0 fw-bold">Hỗ trợ trực tuyến <span id="roomBadge" class="badge bg-primary-subtle text-primary ms-1"></span></h6>
-                        <small class="text-muted" id="topicLabel"></small>
+        <div class="col-lg-8 col-xl-7">
+            <div class="chat-shell">
+                <!-- Header -->
+                <div class="chat-header d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="headerAvatar" class="avatar avatar-bot">🤖</div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <h6 class="mb-0 fw-bold" id="headerTitle">Trợ lý AI</h6>
+                                <span id="modeBadge" class="badge-mode mode-bot">BOT TỰ ĐỘNG</span>
+                            </div>
+                            <small class="text-muted" id="topicLabel"></small>
+                        </div>
                     </div>
-                    <button id="newChatBtn" class="btn btn-outline-secondary btn-sm">Phiên mới</button>
+                    <div class="d-flex align-items-center gap-2">
+                        <button id="requestAgentBtn" class="btn btn-outline-warning btn-sm rounded-pill fw-semibold px-3">
+                            🎧 Gặp nhân viên
+                        </button>
+                        <button id="newChatBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Phiên mới</button>
+                    </div>
                 </div>
 
-                <div id="messages" class="card-body chat-messages"></div>
+                <!-- Messages -->
+                <div id="messages" class="chat-messages"></div>
 
-                <div id="typingIndicator" class="px-3 pb-1 small text-muted fst-italic d-none">
-                    Nhân viên hỗ trợ đang nhập...
+                <!-- Typing -->
+                <div id="typingIndicator" class="typing-bar d-none">
+                    <span id="typingText">Trợ lý AI đang trả lời</span>
+                    <span class="typing-dots"><span></span><span></span><span></span></span>
                 </div>
 
-                <div class="card-footer bg-white py-3">
-                    <form id="messageForm" class="d-flex gap-2">
-                        <input type="text" id="messageInput" class="form-control" placeholder="Nhập tin nhắn..." autocomplete="off">
-                        <button type="submit" id="sendBtn" class="btn btn-primary px-4">Gửi</button>
+                <!-- Quick Replies -->
+                <div id="quickChips" class="quick-chips">
+                    <button type="button" class="chip-btn" data-text="Kiểm tra đơn hàng">📦 Kiểm tra đơn hàng</button>
+                    <button type="button" class="chip-btn" data-text="Phí giao hàng bao nhiêu?">🚚 Phí giao hàng</button>
+                    <button type="button" class="chip-btn" data-text="Chính sách đổi trả và bảo hành">🔄 Đổi trả / Bảo hành</button>
+                    <button type="button" class="chip-btn" data-text="Phương thức thanh toán">💳 Thanh toán</button>
+                    <button type="button" class="chip-btn" data-text="Có khuyến mãi gì không?">🎁 Khuyến mãi</button>
+                </div>
+
+                <!-- Footer Input -->
+                <div class="chat-footer">
+                    <form id="messageForm" class="d-flex gap-2 align-items-center">
+                        <input type="text" id="messageInput" class="form-control message-input" placeholder="Nhập tin nhắn của bạn..." autocomplete="off">
+                        <button type="submit" id="sendBtn" class="btn btn-brand px-4">Gửi</button>
                     </form>
                 </div>
             </div>
@@ -83,45 +117,31 @@
     let currentRoom = null;
     let typingTimeout = null;
 
-    const connStatus = document.getElementById('connStatus');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
     const startPanel = document.getElementById('startPanel');
     const chatPanel = document.getElementById('chatPanel');
     const messagesEl = document.getElementById('messages');
     const typingEl = document.getElementById('typingIndicator');
+    const typingText = document.getElementById('typingText');
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
+    const requestAgentBtn = document.getElementById('requestAgentBtn');
+    const quickChips = document.getElementById('quickChips');
+    const modeBadge = document.getElementById('modeBadge');
+    const headerAvatar = document.getElementById('headerAvatar');
+    const headerTitle = document.getElementById('headerTitle');
 
-    function setConnectionBadge(connected) {
-        connStatus.textContent = connected ? 'Đã kết nối WebSocket' : 'Mất kết nối';
-        connStatus.className = connected ? 'badge bg-success' : 'badge bg-danger';
-    }
-
-    function formatTime(ts) {
-        if (!ts) return '';
-        const d = new Date(ts);
-        return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    }
-
-    function appendMessage(msg) {
-        const wrapper = document.createElement('div');
-        if (msg.senderRole === 'SYSTEM') {
-            wrapper.className = 'text-center my-2';
-            wrapper.innerHTML = `<span class="badge bg-light text-secondary border px-3 py-2 fw-normal">${escapeHtml(msg.content)}</span>`;
+    function setConn(state) {
+        if (state === 'ok') {
+            connDot.className = 'status-dot dot-online';
+            connText.textContent = 'Trực tuyến';
+        } else if (state === 'err') {
+            connDot.className = 'status-dot dot-offline';
+            connText.textContent = 'Mất kết nối';
         } else {
-            const isMine = msg.senderRole === 'CUSTOMER';
-            wrapper.className = `d-flex flex-column mb-3 ${isMine ? 'align-items-end' : 'align-items-start'}`;
-            wrapper.innerHTML = `
-                <small class="text-muted mb-1">${escapeHtml(msg.sender)} · ${formatTime(msg.timestamp)}</small>
-                <div class="chat-bubble ${isMine ? 'bubble-me' : 'bubble-other'}">${escapeHtml(msg.content)}</div>
-            `;
-        }
-        messagesEl.appendChild(wrapper);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-
-        if (msg.type === 'CLOSE') {
-            messageInput.disabled = true;
-            sendBtn.disabled = true;
-            messageInput.placeholder = 'Phiên hỗ trợ đã đóng.';
+            connDot.className = 'status-dot dot-warn';
+            connText.textContent = 'Chưa kết nối';
         }
     }
 
@@ -131,44 +151,152 @@
         return div.innerHTML;
     }
 
+    function formatRichText(text) {
+        return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    }
+
+    function formatTime(ts) {
+        if (!ts) return '';
+        return new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateModeUI(room) {
+        if (!room) return;
+        const closed = room.status === 'CLOSED';
+        if (closed) {
+            modeBadge.className = 'badge-mode mode-closed';
+            modeBadge.textContent = 'ĐÃ ĐÓNG';
+            headerTitle.textContent = 'Phiên đã kết thúc';
+            requestAgentBtn.disabled = true;
+            quickChips.classList.add('d-none');
+            messageInput.disabled = true;
+            sendBtn.disabled = true;
+            messageInput.placeholder = 'Phiên hỗ trợ đã đóng.';
+            return;
+        }
+
+        messageInput.disabled = false;
+        sendBtn.disabled = false;
+        if (room.mode === 'HUMAN') {
+            modeBadge.className = 'badge-mode mode-human';
+            modeBadge.textContent = 'NHÂN VIÊN TRỰC TIẾP';
+            headerAvatar.className = 'avatar avatar-agent';
+            headerAvatar.textContent = '🎧';
+            headerTitle.textContent = 'Nhân viên hỗ trợ';
+            requestAgentBtn.classList.add('d-none');
+            quickChips.classList.add('d-none');
+        } else if (room.mode === 'WAITING_AGENT') {
+            modeBadge.className = 'badge-mode mode-waiting';
+            modeBadge.textContent = 'CHỜ NHÂN VIÊN';
+            headerAvatar.className = 'avatar avatar-agent';
+            headerAvatar.textContent = '⏳';
+            headerTitle.textContent = 'Đang kết nối nhân viên...';
+            requestAgentBtn.classList.remove('d-none');
+            requestAgentBtn.disabled = true;
+            requestAgentBtn.textContent = '⏳ Đang chờ nhân viên...';
+            quickChips.classList.add('d-none');
+        } else {
+            modeBadge.className = 'badge-mode mode-bot';
+            modeBadge.textContent = 'BOT TỰ ĐỘNG';
+            headerAvatar.className = 'avatar avatar-bot';
+            headerAvatar.textContent = '🤖';
+            headerTitle.textContent = 'Trợ lý AI';
+            requestAgentBtn.classList.remove('d-none');
+            requestAgentBtn.disabled = false;
+            requestAgentBtn.textContent = '🎧 Gặp nhân viên';
+            quickChips.classList.remove('d-none');
+        }
+    }
+
+    function appendMessage(msg) {
+        const div = document.createElement('div');
+        if (msg.senderRole === 'SYSTEM') {
+            div.className = 'text-center my-3';
+            const cls = msg.type === 'HANDOFF' ? 'system-pill handoff' : 'system-pill';
+            div.innerHTML = `<span class="${cls}">${escapeHtml(msg.content)}</span>`;
+        } else {
+            const isMine = msg.senderRole === 'CUSTOMER';
+            const isBot = msg.senderRole === 'BOT';
+            const avatarCls = isMine ? 'avatar-customer' : (isBot ? 'avatar-bot' : 'avatar-agent');
+            const avatarIcon = isMine ? (msg.sender || 'K').charAt(0).toUpperCase() : (isBot ? '🤖' : '🎧');
+            const bubbleCls = isMine ? 'bubble-customer' : (isBot ? 'bubble-bot' : 'bubble-other');
+
+            div.className = `msg-row ${isMine ? 'mine' : ''}`;
+            div.innerHTML = `
+                <div class="avatar ${avatarCls}">${escapeHtml(avatarIcon)}</div>
+                <div class="msg-content">
+                    <div class="msg-meta">${escapeHtml(msg.sender)} · ${formatTime(msg.timestamp)}</div>
+                    <div class="chat-bubble ${bubbleCls}">${formatRichText(msg.content)}</div>
+                </div>
+            `;
+        }
+        messagesEl.appendChild(div);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
     function connectWebSocket(roomId) {
         const socket = new SockJS('/ws');
         stompClient = Stomp.over(socket);
         stompClient.debug = null;
         stompClient.connect({}, function () {
-            setConnectionBadge(true);
+            setConn('ok');
             stompClient.subscribe('/topic/room/' + roomId, function (frame) {
                 const msg = JSON.parse(frame.body);
                 appendMessage(msg);
-            });
-            stompClient.subscribe('/topic/room/' + roomId + '/typing', function (frame) {
-                const event = JSON.parse(frame.body);
-                if (event.senderRole === 'AGENT') {
-                    typingEl.classList.toggle('d-none', !event.typing);
+                if (msg.type === 'CLOSE') {
+                    currentRoom.status = 'CLOSED';
+                    updateModeUI(currentRoom);
                 }
             });
-        }, function () {
-            setConnectionBadge(false);
-        });
+            stompClient.subscribe('/topic/room/' + roomId + '/typing', function (frame) {
+                const ev = JSON.parse(frame.body);
+                if (ev.senderRole !== 'CUSTOMER') {
+                    typingText.textContent = ev.senderRole === 'BOT'
+                        ? 'Trợ lý AI đang trả lời'
+                        : 'Nhân viên hỗ trợ đang nhập';
+                    typingEl.classList.toggle('d-none', !ev.typing);
+                }
+            });
+            stompClient.subscribe('/topic/rooms', function (frame) {
+                const updated = JSON.parse(frame.body);
+                if (currentRoom && updated.id === currentRoom.id) {
+                    currentRoom = updated;
+                    sessionStorage.setItem('customerRoom', JSON.stringify(updated));
+                    updateModeUI(updated);
+                }
+            });
+        }, () => setConn('err'));
     }
 
     async function openRoom(room) {
         currentRoom = room;
         sessionStorage.setItem('customerRoom', JSON.stringify(room));
-        document.getElementById('roomBadge').textContent = room.id;
-        document.getElementById('topicLabel').textContent = `${room.customerName} · ${room.topic}`;
+        document.getElementById('topicLabel').textContent = `${room.id} · ${room.topic}`;
         startPanel.classList.add('d-none');
         chatPanel.classList.remove('d-none');
         messagesEl.innerHTML = '';
-        messageInput.disabled = room.status === 'CLOSED';
-        sendBtn.disabled = room.status === 'CLOSED';
-        messageInput.placeholder = room.status === 'CLOSED' ? 'Phiên hỗ trợ đã đóng.' : 'Nhập tin nhắn...';
+        updateModeUI(room);
 
         const res = await fetch(`/api/rooms/${room.id}/messages`);
         const history = await res.json();
         history.forEach(appendMessage);
 
         connectWebSocket(room.id);
+    }
+
+    function sendMessageText(content) {
+        if (!content || !stompClient || !currentRoom || currentRoom.status === 'CLOSED') return;
+        stompClient.send('/app/chat/' + currentRoom.id, {}, JSON.stringify({
+            sender: currentRoom.customerName,
+            senderRole: 'CUSTOMER',
+            content: content,
+            type: 'CHAT'
+        }));
+        stompClient.send('/app/typing/' + currentRoom.id, {}, JSON.stringify({
+            sender: currentRoom.customerName,
+            senderRole: 'CUSTOMER',
+            typing: false
+        }));
     }
 
     document.getElementById('startForm').addEventListener('submit', async function (e) {
@@ -187,19 +315,18 @@
     document.getElementById('messageForm').addEventListener('submit', function (e) {
         e.preventDefault();
         const content = messageInput.value.trim();
-        if (!content || !stompClient || !currentRoom) return;
-        stompClient.send('/app/chat/' + currentRoom.id, {}, JSON.stringify({
-            sender: currentRoom.customerName,
-            senderRole: 'CUSTOMER',
-            content: content,
-            type: 'CHAT'
-        }));
-        stompClient.send('/app/typing/' + currentRoom.id, {}, JSON.stringify({
-            sender: currentRoom.customerName,
-            senderRole: 'CUSTOMER',
-            typing: false
-        }));
+        if (!content) return;
+        sendMessageText(content);
         messageInput.value = '';
+    });
+
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => sendMessageText(btn.dataset.text));
+    });
+
+    requestAgentBtn.addEventListener('click', async function () {
+        if (!currentRoom) return;
+        await fetch(`/api/rooms/${currentRoom.id}/request-agent`, { method: 'POST' });
     });
 
     messageInput.addEventListener('input', function () {
@@ -223,12 +350,11 @@
         if (stompClient) stompClient.disconnect();
         sessionStorage.removeItem('customerRoom');
         currentRoom = null;
-        setConnectionBadge(false);
+        setConn('warn');
         chatPanel.classList.add('d-none');
         startPanel.classList.remove('d-none');
     });
 
-    // Restore session if customer refreshes tab
     const saved = sessionStorage.getItem('customerRoom');
     if (saved) {
         openRoom(JSON.parse(saved));

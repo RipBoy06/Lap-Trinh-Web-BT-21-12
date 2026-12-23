@@ -28,6 +28,10 @@ public class ChatRoom {
     @Builder.Default
     private String status = "OPEN"; // OPEN or CLOSED
 
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private String mode = "BOT"; // BOT, WAITING_AGENT, HUMAN
+
     @Column(length = 500)
     private String lastMessage;
 
